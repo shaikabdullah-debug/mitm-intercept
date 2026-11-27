@@ -6,9 +6,57 @@ It uses `chrome.debugger` and the Chrome DevTools Protocol **Fetch** domain, not
 
 > Only use it on sites and systems you own or are authorised to test.
 
-## Install
+## Install from a release (no build needed)
+
+Requires Chrome 120 or later. Chromium-based browsers that support Manifest V3 extensions (Edge, Brave) work the same way.
+
+1. **Download** `mitm-<version>.zip` from the [latest release](https://github.com/shaikabdullah-debug/mitm-intercept/releases/latest), under *Assets*.
+2. **Unzip it** into a folder you'll keep, for example `~/Extensions/mitm-0.5.0`. Chrome loads the extension from this folder every time it starts, so don't delete or move it afterwards.
+   - macOS: double-click the zip.
+   - Windows: right-click › *Extract All…*
+   - Linux: `unzip mitm-0.5.0.zip -d mitm-0.5.0`
+3. **Open** `chrome://extensions` (type it in the address bar).
+4. **Turn on Developer mode** with the switch in the top-right corner.
+5. **Click Load unpacked** and select the unzipped folder: the one that directly contains `manifest.json`, `background.js` and the `icons/` folder.
+6. **Pin MITM** with the puzzle-piece menu in the toolbar so its icon is always visible.
+7. **Use it:**
+   - **DevTools panel:** open DevTools on the site you're testing (F12, or ⌥⌘I on macOS) and choose the **MITM** tab.
+   - **Side panel:** click the MITM toolbar icon.
+
+   Either way, MITM attaches to that tab and starts recording.
+
+Chrome shows "MITM started debugging this browser" while MITM is attached. That's expected, because MITM uses the debugger to intercept traffic. Closing the banner with **Cancel** detaches MITM.
+
+**Check the download (optional).** Each release lists the zip's SHA-256 checksum. Compare it with yours:
 
 ```bash
+shasum -a 256 mitm-0.5.0.zip
+```
+
+On Windows, use `certutil -hashfile mitm-0.5.0.zip SHA256` instead.
+
+**Update to a new release.** Download and unzip the new zip, then do one of these:
+- Replace the contents of your folder with the new files and click the **reload** icon on MITM's card in `chrome://extensions`.
+- Click **Remove** on the old card and *Load unpacked* the new folder.
+
+Removing the extension also deletes its saved per-tab settings.
+
+**Troubleshooting**
+
+| You see | Fix |
+| --- | --- |
+| *Manifest file is missing or unreadable* | You picked the wrong folder level. Select the folder that directly contains `manifest.json`, not its parent. |
+| *Load unpacked* button isn't there | Turn on **Developer mode** (top-right of `chrome://extensions`). |
+| Chrome warns about developer-mode extensions at startup | Normal for unpacked extensions. Click **Keep** (or close the warning). |
+| No **MITM** tab in DevTools | Close and reopen DevTools after installing. Check the `»` overflow menu if the tab bar is full. |
+| Nothing is recorded | Make sure the status shows **Attached to …**. MITM can't attach to `chrome://` pages or the Chrome Web Store. |
+| The extension disappeared | The unzipped folder was moved or deleted. Unzip it again and *Load unpacked*. |
+
+## Build from source
+
+```bash
+git clone https://github.com/shaikabdullah-debug/mitm-intercept.git
+cd mitm-intercept
 npm install
 npm run build
 ```
@@ -17,7 +65,7 @@ npm run build
 2. Click **Load unpacked** and pick the `dist/` folder.
 3. After changing code, run `npm run build` again (or keep `npm run dev` running) and click the reload icon on the extension card.
 
-Requires Chrome 120 or later.
+To make a release zip yourself, build first, then zip the *contents* of `dist/` (not the folder itself), so that `manifest.json` sits at the root of the zip.
 
 | Script | What it does |
 | --- | --- |
