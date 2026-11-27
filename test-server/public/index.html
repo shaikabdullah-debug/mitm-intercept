@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MITM test page</title>
+  <link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<main>
+  <h1>MITM test page</h1>
+  <p>Attach MITM to this tab, turn on the gate, then use the buttons. Each result shows what the server received or what the page got back.</p>
+
+  <section>
+    <h2>fetch POST (JSON)</h2>
+    <textarea id="json">{"name":"alice","amount":10}</textarea>
+    <button id="fetchPost">Send fetch POST</button>
+    <pre id="fetchOut"></pre>
+  </section>
+
+  <section>
+    <h2>XHR GET</h2>
+    <button id="xhrGet">Send XHR</button>
+    <pre id="xhrOut"></pre>
+  </section>
+
+  <section>
+    <h2>Form submit (x-www-form-urlencoded)</h2>
+    <form method="post" action="/form">
+      <input name="username" value="alice" aria-label="username">
+      <input name="comment" value="hello world &amp; more" aria-label="comment">
+      <button type="submit">Submit form</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Edge cases</h2>
+    <button id="redirect">GET 302 redirect</button>
+    <button id="noContent">DELETE 204</button>
+    <button id="gzip">GET gzip JSON</button>
+    <button id="binary">GET binary</button>
+    <button id="image">Load image (out of scope by default)</button>
+    <pre id="edgeOut"></pre>
+    <img id="img" alt="" width="24" height="24">
+  </section>
+</main>
+<script src="/page.js"></script>
+</body>
+</html>
