@@ -74,9 +74,11 @@ To make a release zip yourself, build first, then zip the *contents* of `dist/` 
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run test-server` | Starts the local test target on http://localhost:3000 |
-| `npm run test:e2e` | Loads `dist/` into Playwright's Chromium and runs 112 end-to-end checks against the test server (starts it if needed). First run: `npx playwright-core install chromium` |
+| `npm run test:e2e` | Loads `dist/` into Playwright's Chromium and runs 117 end-to-end checks against the test server (starts it if needed). First run: `npx playwright-core install chromium` |
 
 ## Use
+
+**First run: data notice.** The first time you open MITM, it explains what it reads: the attached tab's URLs, headers (including cookies and authorization tokens) and bodies, all kept on your device. It does nothing until you click **Agree and start**. **Not now** leaves MITM detached; clicking **Attach** shows the notice again. The worker enforces this too: it refuses to attach the debugger without your stored agreement. See the [privacy policy](PRIVACY.md).
 
 **DevTools panel (main UI):** open DevTools on the page and go to the **MITM** tab. MITM attaches to that tab automatically.
 **Side panel (fallback):** click the toolbar icon. A MITM side panel opens **for this tab only** and attaches to it. Other tabs don't show it; switch back and it's still there. Click the icon on another tab to give that tab its own panel. The toolbar badge (*on* or the held count) also shows only on the attached tab.
@@ -224,6 +226,10 @@ Do these in branded Chrome, in the DevTools **MITM** panel, in both the light an
 - Settings live in `chrome.storage.local`. The attached tab and the paused queue live in `chrome.storage.session`. If the service worker restarts while Chrome keeps the debugger session, the queue is restored and the paused items can still be forwarded. If the session was lost, MITM re-attaches.
 - The UI (`src/ui/app.ts`) is shared by the DevTools panel and the side panel. It talks to the worker over a `chrome.runtime` port and reconnects automatically if the worker restarts.
 
+## Chrome Web Store
+
+The listing copy, privacy-form answers, permission justifications, reviewer instructions and images (screenshots, promo tiles, store icon) are in [`docs/store/`](docs/store/listing.md).
+
 ## Permissions
 
 | Permission | Why it is needed |
@@ -235,7 +241,7 @@ Do these in branded Chrome, in the DevTools **MITM** panel, in both the light an
 
 **No host permissions.** The spec asked for `<all_urls>`, but `chrome.debugger` doesn't need it. Attaching, pausing, reading and fulfilling bodies were all tested without it, so it was removed. Chrome still shows a strong install warning for `debugger` ("Read and change all your data on all websites"), because that is what the debugger can do. MITM only attaches to a tab when you click **Attach**.
 
-MITM has no backend and makes no network requests of its own. Intercepted traffic, including cookies and auth headers, stays in your browser. Paused items are kept in `storage.session` (in memory, cleared when the browser closes) only while they are paused. The Network tab's log lives only in the service worker's memory. It is cleared when you attach to a tab, click **Clear** or restart the browser, and is never written to storage.
+MITM has no backend and makes no network requests of its own ([privacy policy](PRIVACY.md)). Intercepted traffic, including cookies and auth headers, stays in your browser. Paused items are kept in `storage.session` (in memory, cleared when the browser closes) only while they are paused. The Network tab's log lives only in the service worker's memory. It is cleared when you attach to a tab, click **Clear** or restart the browser, and is never written to storage.
 
 ## Known limitations
 

@@ -439,3 +439,19 @@ button.jt-val:hover { background: color-mix(in srgb, var(--primary) 12%, transpa
   }
   .queue { border-bottom: 0; }
 }
+
+/* ---------- data notice (consent) ---------- */
+.consent {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: color-mix(in srgb, var(--canvas) 70%, transparent); backdrop-filter: blur(2px);
+}
+.consent-card {
+  width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 18px 20px;
+  background: var(--raised); border: 1px solid var(--line-strong); border-radius: 10px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / .18);
+}
+.consent-card h2 { margin: 0 0 8px; font-size: 15px; }
+.consent-card p { margin: 0 0 10px; line-height: 1.55; color: var(--ink); max-width: 64ch; }
+.consent-card p:last-child { color: var(--muted); }
+.consent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.consent-link { margin-left: auto; color: var(--primary); font-size: 12px; }

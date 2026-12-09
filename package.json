@@ -1,6 +1,6 @@
 {
   "name": "mitm-intercept",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "MITM: pause, edit, forward or drop HTTP(S) requests and responses in a Chrome tab via the DevTools Protocol Fetch domain.",
   "type": "module",

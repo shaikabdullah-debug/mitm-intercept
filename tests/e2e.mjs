@@ -58,6 +58,29 @@ const text = (sel) => page.locator(sel).textContent();
 const waitText = (sel, re, timeout = 6000) => page.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s)?.textContent ?? ''), [sel, re.source], { timeout }).then(() => true, () => false);
 
 try {
+  // 0) Data notice: shown before MITM handles any traffic; the worker enforces it.
+  await ui.locator('#consent').waitFor({ state: 'visible', timeout: 4000 });
+  check('data notice is shown before anything is attached', await ui.locator('#consent').isVisible()
+    && /cookies and authorization tokens/.test(await ui.locator('#consentBody').textContent()));
+  if (SHOTS) await ui.screenshot({ path: `${SHOTS}/00-consent.png` });
+  const refused = await ui.evaluate((id) => new Promise((res) => {
+    const p = chrome.runtime.connect({ name: 'mitm-ui' });
+    p.onMessage.addListener((m) => { if (m.type === 'error') { res(m.message); p.disconnect(); } });
+    p.postMessage({ type: 'hello', tabId: id });
+    p.postMessage({ type: 'attach', tabId: id });
+    setTimeout(() => res('no error'), 1500);
+  }), pageTabId);
+  check('the worker refuses to attach before agreement', /data notice/.test(refused), refused);
+  await ui.click('#consentLater');
+  check('"Not now" closes the notice and stays detached', await ui.locator('#consent').isHidden()
+    && (await ui.locator('#targetText').textContent()) === 'Not attached');
+  await ui.click('#attachBtn');
+  check('Attach without agreement shows the notice again', await ui.locator('#consent').isVisible());
+  await ui.click('#consentAgree');
+  await ui.locator('#consent').waitFor({ state: 'hidden' });
+  const consent = await ui.evaluate(() => chrome.storage.local.get('consent'));
+  check('agreement is stored (version 1)', consent.consent?.version === 1, JSON.stringify(consent.consent));
+
   // Attach + gate
   await ui.click('#attachBtn');
   await ui.waitForFunction(() => document.querySelector('#targetText').textContent.startsWith('Attached to'));

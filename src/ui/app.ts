@@ -6,7 +6,7 @@ import {
   compileRule, getHeader, makeScope, parseRawRequest, parseRawResponse, renderRawRequest, renderRawResponse,
 } from '../shared/codec';
 import {
-  NET_MAX, PORT_NAME, type NetEntry, type NetSummary, type QueueItem, type QueueSummary, type RequestDraft, type ResponseDraft,
+  CONSENT_VERSION, NET_MAX, PORT_NAME, type NetEntry, type NetSummary, type QueueItem, type QueueSummary, type RequestDraft, type ResponseDraft,
   type Settings, type Status, type UiToWorker, type WorkerToUi,
 } from '../shared/messages';
 import { flattenJson, parseParams, queryOf, syncRows, withQuery, encodeParams, type ParamRow } from '../shared/params';
@@ -92,6 +92,21 @@ root.innerHTML = `
     </div>
   </section>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <div class="consent" id="consent" hidden>
+    <div class="consent-card" role="dialog" aria-modal="true" aria-labelledby="consentTitle" aria-describedby="consentBody">
+      <h2 id="consentTitle">Before MITM starts</h2>
+      <div id="consentBody">
+        <p>MITM works on the tab you open it for. While it is attached, it reads that tab's network traffic: request URLs, headers (including cookies and authorization tokens) and request and response bodies. It needs these so you can inspect, hold, edit, forward or drop them.</p>
+        <p>Everything stays in your browser. MITM sends nothing to any server and has no analytics. It saves only your settings for each tab on this device. The request log lives in memory and is cleared when you close the tab.</p>
+        <p>Use MITM only on sites you own or are allowed to test.</p>
+      </div>
+      <div class="consent-actions">
+        <button class="btn primary" id="consentAgree">Agree and start</button>
+        <button class="btn" id="consentLater">Not now</button>
+        <a class="consent-link" href="https://github.com/shaikabdullah-debug/mitm-intercept/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+      </div>
+    </div>
+  </div>
   <main class="split" id="split">
     <aside class="queue" aria-label="Traffic">
       <div class="lefttabs" role="tablist" aria-label="Traffic lists" id="lefttabs">
@@ -468,7 +483,7 @@ if (surface === 'sidepanel' && pinnedTab) {
 // Intercept is on or off. Once per UI load. Other tabs are unaffected: each has its own session.
 let autoTried = false;
 async function maybeAutoAttach(): Promise<void> {
-  if (autoTried || !settings || !tabResolved || noAuto) return;
+  if (autoTried || !settings || !tabResolved || noAuto || !consented) return;
   autoTried = true;
   if (status.attached || myTabId === null) return;
   if (surface === 'sidepanel' && !debuggable(myTabUrl)) return;
@@ -481,6 +496,7 @@ respToggle.addEventListener('change', () => send({ type: 'setSettings', settings
 
 $('attachBtn').addEventListener('click', () => {
   if (attachedHere()) return send({ type: 'detach' });
+  if (!consented) return showConsent();
   if (myTabId === null) return notice('Open a website in this tab first.', true);
   notice('');
   send({ type: 'attach', tabId: myTabId });
@@ -1487,6 +1503,51 @@ document.addEventListener('keydown', (e) => {
     const next = queue[Math.max(0, Math.min(queue.length - 1, i + (k === 'arrowdown' ? 1 : -1)))];
     if (next) { e.preventDefault(); select(next.id); }
   }
+});
+
+// ---------- data notice: shown, and agreed to, before MITM handles any traffic ----------
+
+let consented = false;
+let consentReturn: HTMLElement | null = null;
+
+function showConsent(): void {
+  consentReturn = document.activeElement as HTMLElement | null;
+  $('consent').hidden = false;
+  $('consentAgree').focus();
+}
+
+function hideConsent(): void {
+  $('consent').hidden = true;
+  consentReturn?.focus();
+}
+
+$('consentAgree').addEventListener('click', () => {
+  consented = true;
+  void chrome.storage.local.set({ consent: { version: CONSENT_VERSION, at: new Date().toISOString() } }).then(() => {
+    hideConsent();
+    notice('');
+    void maybeAutoAttach(); // the worker sees the stored consent before this message arrives
+  });
+});
+$('consentLater').addEventListener('click', () => {
+  hideConsent();
+  notice("MITM won't attach until you agree to the data notice. Click Attach to read it again.");
+});
+$('consent').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); $('consentLater').click(); }
+  else if (e.key === 'Tab') {
+    // Keep focus inside the dialog.
+    const items = [...$('consent').querySelectorAll<HTMLElement>('button, a')];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    e.preventDefault();
+    items[(i + (e.shiftKey ? items.length - 1 : 1)) % items.length]?.focus();
+  }
+  e.stopPropagation(); // keep F/D shortcuts away
+});
+
+void chrome.storage.local.get('consent').then((c) => {
+  consented = (c.consent as { version?: number } | undefined)?.version === CONSENT_VERSION;
+  if (consented) void maybeAutoAttach(); else showConsent();
 });
 
 connect();

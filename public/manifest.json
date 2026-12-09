@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "MITM",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Pause, edit, forward or drop HTTP(S) requests and responses in a tab, like an intercepting proxy.",
+  "homepage_url": "https://github.com/shaikabdullah-debug/mitm-intercept",
   "minimum_chrome_version": "120",
   "permissions": [
     "debugger",

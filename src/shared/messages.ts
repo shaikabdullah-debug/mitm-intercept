@@ -4,6 +4,13 @@ import type { HeaderEntry, RequestStage, ResourceType } from './cdp';
 
 export const PORT_NAME = 'mitm-ui';
 
+/**
+ * Version of the in-app data notice the user must agree to before MITM handles any traffic
+ * (Chrome Web Store disclosure policy). Stored as chrome.storage.local `consent: { version, at }`.
+ * Bump it when what MITM does with data changes, so users see and agree to the new notice.
+ */
+export const CONSENT_VERSION = 1;
+
 /** 'text' = UTF-8 string the user can edit; 'base64' = binary, edited as base64. */
 export type BodyEncoding = 'text' | 'base64';
 

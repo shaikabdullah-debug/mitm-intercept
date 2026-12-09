@@ -13,7 +13,7 @@ import {
   headersFromObject, makeScope, requestProblem, responseProblem, withoutHeaders,
 } from '../shared/codec';
 import {
-  DEFAULT_SETTINGS, NET_MAX, PORT_NAME,
+  CONSENT_VERSION, DEFAULT_SETTINGS, NET_MAX, PORT_NAME,
   type NetEntry, type NetSummary, type QueueItem, type QueueSummary, type RequestDraft, type ResponseDraft,
   type Settings, type Status, type UiToWorker, type WorkerToUi,
 } from '../shared/messages';
@@ -51,6 +51,11 @@ let tabSettings: Record<string, Settings> = {};
 const ports = new Set<chrome.runtime.Port>();
 const portTab = new Map<chrome.runtime.Port, number | null>();
 let netSeq = 0;
+/** The user agreed to MITM's data notice; nothing is attached (so no traffic handled) before that. */
+let consented = false;
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.consent) consented = (changes.consent.newValue as { version?: number } | undefined)?.version === CONSENT_VERSION;
+});
 
 function sessionFor(tabId: number): Session {
   let s = sessions.get(tabId);
@@ -133,7 +138,8 @@ const sameOrigin = (a?: string, b?: string): boolean => {
 
 async function restore(): Promise<void> {
   // Tab ids don't survive a browser restart: keep settings only for tabs that still exist.
-  const local = await chrome.storage.local.get(['tabSettings', 'settings']);
+  const local = await chrome.storage.local.get(['tabSettings', 'settings', 'consent']);
+  consented = (local.consent as { version?: number } | undefined)?.version === CONSENT_VERSION;
   const live = new Set((await chrome.tabs.query({})).map((t) => String(t.id)));
   tabSettings = Object.fromEntries(Object.entries((local.tabSettings ?? {}) as Record<string, Settings>).filter(([id]) => live.has(id)));
   const stale = Object.keys(await chrome.storage.local.get(null)).filter((k) => k.startsWith('ui:') && !live.has(k.slice(3)));
@@ -225,6 +231,13 @@ async function attach(s: Session, auto = false): Promise<void> {
     // A manual Attach takes ownership of an automatic session, so closing the panel won't detach it.
     if (!auto && s.auto) { s.auto = false; await changed(s); }
     return;
+  }
+  // Enforced here, not only in the UI: no debugger, so no traffic handled, without consent.
+  // Re-read storage: the UI may send attach just before storage.onChanged reaches us.
+  if (!consented) consented = ((await chrome.storage.local.get('consent')).consent as { version?: number } | undefined)?.version === CONSENT_VERSION;
+  if (!consented) {
+    if (auto) return;
+    throw new Error("Read and agree to MITM's data notice first.");
   }
   const tab = await chrome.tabs.get(s.tabId);
   if (!tab.url || !/^(https?|file):/i.test(tab.url)) {

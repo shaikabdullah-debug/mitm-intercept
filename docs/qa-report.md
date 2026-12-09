@@ -4,7 +4,7 @@
 **Build:** `npm run build` output in `dist/` (the zip digest is in `docs/release.md`)
 **Browser:** Playwright Chromium 140 (`chromium-1187`) in new headless mode, with the unpacked extension loaded
 **Suite:** `tests/e2e.mjs` (`npm run test:e2e`)
-**Result:** 112/112 pass, in three consecutive runs (v0.5.0; v0.4.1 passed 105, v0.4.0 passed 100, v0.3.2 passed 92, v0.3.1 passed 82, v0.3.0 passed 75, v0.2.1 passed 55, v0.2.0 passed 48, v0.1.0 passed the original 32)
+**Result:** 117/117 pass (v0.5.1; v0.5.0 passed 112, v0.4.1 passed 105, v0.4.0 passed 100, v0.3.2 passed 92, v0.3.1 passed 82, v0.3.0 passed 75, v0.2.1 passed 55, v0.2.0 passed 48, v0.1.0 passed the original 32)
 
 The UI was driven through the side-panel page, opened in a tab. The test target was `test-server/` on localhost:3000.
 
@@ -151,6 +151,15 @@ The "one tab at a time / Use this tab" checks from v0.4.x are replaced by:
 | Closing a tab forgets that tab's settings and look | Pass |
 | Divider position is remembered for this tab | Pass |
 | The auto-attached tab in block 16 starts with its own fresh settings | Pass |
+
+## Added in v0.5.1 (store prep: data notice)
+| Check | Result |
+| --- | --- |
+| The data notice is shown before anything is attached and names cookies and authorization tokens | Pass |
+| The worker refuses to attach before agreement ("Read and agree to MITM's data notice first.") | Pass |
+| "Not now" closes the notice and stays detached | Pass |
+| Attach without agreement shows the notice again | Pass |
+| Agreement is stored (`consent.version` 1) | Pass |
 
 ## Visual review
 

@@ -27,6 +27,20 @@ app.get('/api/profile', (req, res) => {
   res.json({ user: 'alice', role: 'viewer', query: req.query, servedAt: new Date().toISOString() });
 });
 
+// A nested JSON response for demos and store screenshots (the JSON tree view).
+app.get('/api/orders', (req, res) => {
+  res.json({
+    customer: { id: 'c_1042', name: 'Alice Martin', tier: 'standard', verified: true },
+    orders: [
+      { id: 'o_9001', status: 'shipped', total: 129.5, currency: 'EUR', items: [{ sku: 'KB-01', qty: 1, price: 89.5 }, { sku: 'MS-07', qty: 2, price: 20 }] },
+      { id: 'o_9002', status: 'processing', total: 42, currency: 'EUR', items: [{ sku: 'CB-12', qty: 3, price: 14 }] },
+    ],
+    page: { size: 2, next: null },
+    flags: { betaCheckout: false, discount: null },
+    query: req.query,
+  });
+});
+
 // Classic form submit (application/x-www-form-urlencoded).
 app.post('/form', (req, res) => {
   const rows = Object.entries(req.body)
